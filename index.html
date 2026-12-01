@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cantina</title>
+<meta name="theme-color" content="#eef0ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cantina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eef0ec; --surface: #f8f9f6; --ink: #1d2420; --muted: #5f6a63;
+  --line: #d3d8d1; --accent: #1f4d3a; --accent-ink: #ffffff; --warn: #9a5a00;
+  --danger: #a3302a; --star: #b7791f; --glass: #7d8a82;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121614; --surface: #1a201d; --ink: #e4e9e4; --muted: #94a199;
+    --line: #2b3530; --accent: #8cc4a4; --accent-ink: #0e1511; --warn: #e3a64a;
+    --danger: #e0817b; --star: #e6b24a; --glass: #7f8c85; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1a201d; --ink: #e4e9e4; --muted: #94a199;
+  --line: #2b3530; --accent: #8cc4a4; --accent-ink: #0e1511; --warn: #e3a64a;
+  --danger: #e0817b; --star: #e6b24a; --glass: #7f8c85; color-scheme: dark;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 16px/1.5 "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 820px; margin: 0 auto; padding: 36px 20px 90px; }
+h1, h2, h3, .display { font-family: "Bricolage Grotesque", "Figtree", system-ui, sans-serif; }
+h1 { font-weight: 700; font-size: clamp(2.6rem, 8vw, 4rem); line-height: .95; letter-spacing: -0.03em; margin: 0; }
+
+/* Cellar counter: the one bold moment */
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+.count { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+.count .big { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 500; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.count .rest { color: var(--muted); }
+.cta { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  font: 600 .95rem/1 "Figtree", system-ui, sans-serif; border-radius: 10px; cursor: pointer;
+  padding: 0 16px; min-height: 44px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-ink);
+}
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.quiet { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.danger { background: transparent; border-color: transparent; color: var(--danger); padding: 0 8px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0 10px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tab {
+  font: 500 .95rem/1 "Figtree", system-ui, sans-serif; background: none; border: 0;
+  color: var(--muted); padding: 8px 10px; border-radius: 8px; cursor: pointer;
+}
+.tab[aria-pressed="true"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
+.tab .n { opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; }
+#search {
+  flex: 1 1 160px; font: inherit; color: var(--ink); background: transparent; border: 0;
+  border-bottom: 1px solid var(--line); padding: 6px 2px; outline: none;
+}
+#search:focus { border-bottom-color: var(--accent); }
+select.sort { font: inherit; font-size: .9rem; color: var(--ink); background: transparent; border: 0; padding: 6px 2px; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 500 .82rem/1 "Figtree", system-ui, sans-serif; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); padding: 5px 10px 5px 6px; border-radius: 999px; cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Photos */
+.thumb { width: 42px; height: 56px; border-radius: 6px; object-fit: cover; display: block; background: var(--line); }
+.hero { display: block; width: 100%; max-height: 340px; object-fit: contain; border-radius: 10px; background: var(--bg); margin: 0 0 14px; cursor: zoom-in; }
+.hero.big { max-height: none; cursor: zoom-out; }
+.photo-field { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.photo-field img { width: 64px; height: 84px; object-fit: cover; border-radius: 8px; background: var(--line); }
+.photo-field img[hidden] { display: none; }
+
+/* Glass swatch */
+.glass { flex: none; display: block; }
+.glass .bowl { stroke: var(--glass); }
+
+/* Wine list */
+ul.list { list-style: none; margin: 0; padding: 0; }
+.wine {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+  padding: 14px 6px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px;
+}
+.wine:hover { background: var(--surface); }
+.wine h3 { font-weight: 500; font-size: 1.15rem; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: .88rem; margin-top: 2px; overflow-wrap: anywhere; }
+.flag { font-size: .8rem; margin-top: 4px; color: var(--muted); }
+.flag.now { color: var(--accent); }
+.flag.soon { color: var(--warn); font-weight: 600; }
+.flag.late { color: var(--danger); }
+.right { text-align: right; white-space: nowrap; }
+.btl { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 500; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.btl.zero { color: var(--muted); font-size: 1rem; }
+.btl small { font-family: "Figtree", system-ui, sans-serif; font-size: .75rem; color: var(--muted); font-weight: 400; display: block; margin-top: 3px; }
+.stars { color: var(--star); letter-spacing: 1px; font-size: .9rem; }
+
+/* Tastings */
+.tasting { padding: 18px 6px; border-bottom: 1px solid var(--line); }
+.t-head { display: flex; gap: 12px; align-items: flex-start; }
+.t-head h3 { font-weight: 500; font-size: 1.1rem; margin: 0; cursor: pointer; }
+.t-head h3:hover { text-decoration: underline; text-underline-offset: 3px; }
+.t-grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0 0; font-size: .95rem; }
+.t-grid dt { color: var(--muted); }
+.t-grid dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 60ch; }
+.row-actions { display: flex; gap: 2px; margin: 8px 0 0 -8px; }
+.act { font: 500 .85rem/1 "Figtree", system-ui, sans-serif; background: none; border: 0; color: var(--muted); padding: 8px; border-radius: 6px; cursor: pointer; min-height: 36px; }
+.act:hover { color: var(--ink); background: var(--surface); }
+.act.del:hover { color: var(--danger); }
+
+.empty { padding: 44px 0; color: var(--muted); max-width: 46ch; }
+.empty strong { display: block; font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 500; font-size: 1.35rem; color: var(--ink); margin-bottom: 4px; }
+.foot { margin-top: 40px; font-size: .82rem; color: var(--muted); }
+.foot .row-actions { margin-top: 4px; }
+
+/* Dialog */
+dialog {
+  width: min(620px, calc(100vw - 24px)); max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding: 0; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--ink);
+}
+dialog::backdrop { background: rgba(10, 14, 12, .45); }
+.dlg { padding: 22px 22px 18px; }
+.dlg h2 { font-weight: 700; font-size: 1.6rem; line-height: 1.1; letter-spacing: -0.01em; margin: 0 0 4px; overflow-wrap: anywhere; }
+.dlg-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.grid .full { grid-column: 1 / -1; }
+.field label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 3px; }
+.field input, .field select, .field textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { resize: vertical; min-height: 64px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: .95rem; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.rate { display: flex; gap: 2px; }
+.rate button { font-size: 1.6rem; line-height: 1; background: none; border: 0; color: var(--line); cursor: pointer; padding: 4px; }
+.rate button.on { color: var(--star); }
+.dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 20px; }
+.dlg-foot .spacer { flex: 1; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 0 0 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.stepper { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.stepper .btl { font-size: 2rem; min-width: 2ch; text-align: center; }
+.stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 1.3rem; cursor: pointer; }
+.stepper button:disabled { opacity: .4; cursor: default; }
+.section-title { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 500; font-size: 1.1rem; margin: 18px 0 4px; }
+.mini { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+.mini:last-child { border-bottom: 0; }
+.mini .sub { margin: 0; }
+.note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.newwine { border-left: 3px solid var(--accent); padding-left: 12px; }
+.newwine[hidden], .check[hidden] { display: none; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(140%); opacity: 0; background: var(--ink); color: var(--bg);
+  padding: 10px 12px 10px 16px; border-radius: 10px; display: flex; align-items: center; gap: 12px;
+  font-size: .92rem; transition: transform .2s ease, opacity .2s ease; z-index: 30; max-width: calc(100vw - 24px);
+}
+.toast.show { transform: translateX(-50%); opacity: 1; }
+.toast button { font: 600 .9rem/1 "Figtree", system-ui, sans-serif; background: none; border: 0; color: var(--star); cursor: pointer; padding: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (max-width: 540px) {
+  .grid { grid-template-columns: 1fr; }
+  .wine { grid-template-columns: auto 1fr; }
+  .wine .right { grid-column: 2; text-align: left; display: flex; gap: 12px; align-items: baseline; }
+  .btl small { display: inline; margin-left: 4px; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <h1>Cantina</h1>
+      <div class="count"><span class="big" id="bigCount">0</span><span class="rest" id="countRest">bottiglie</span></div>
+    </div>
+    <div class="cta">
+      <button class="btn" id="addWine" type="button">Aggiungi vino</button>
+      <button class="btn ghost" id="addTasting" type="button">Nuova degustazione</button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Sezione">
+      <button class="tab" data-v="cellar" aria-pressed="true">In cantina<span class="n" id="n-cellar"></span></button>
+      <button class="tab" data-v="all" aria-pressed="false">Tutti i vini<span class="n" id="n-all"></span></button>
+      <button class="tab" data-v="tastings" aria-pressed="false">Degustazioni<span class="n" id="n-tastings"></span></button>
+    </div>
+    <input id="search" type="search" placeholder="Cerca vino, produttore, vitigno…" aria-label="Cerca">
+    <select class="sort" id="sort" aria-label="Ordina">
+      <option value="recent">Aggiunti di recente</option>
+      <option value="drink">Da bere prima</option>
+      <option value="vintage">Annata</option>
+      <option value="name">Nome</option>
+      <option value="rating">Voto</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <ul class="list" id="list"></ul>
+
+  <div class="foot">
+    <div id="footNote">I dati sono salvati in questo browser. Fai un backup ogni tanto per non perderli.</div>
+    <div class="row-actions">
+      <button class="act" id="exportBtn" type="button">Esporta backup</button>
+      <button class="act" id="importBtn" type="button">Importa backup</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" type="button">Annulla</button></div>
+
+<script>
+(() => {
+  const KEY = "cantina:v1";
+  const $ = (id) => document.getElementById(id);
+  const YEAR = new Date().getFullYear();
+  const TYPES = {
+    rosso:       { label: "Rosso",       color: "#7b1e2c" },
+    bianco:      { label: "Bianco",      color: "#e2cf74" },
+    rosato:      { label: "Rosato",      color: "#e59a98" },
+    bollicine:   { label: "Bollicine",   color: "#efe2a0" },
+    orange:      { label: "Orange",      color: "#d8842e" },
+    dolce:       { label: "Dolce",       color: "#c78b26" },
+    fortificato: { label: "Fortificato", color: "#5b2716" }
+  };
+
+  /* ---------- data ---------- */
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || "{}");
+      return { wines: Array.isArray(d.wines) ? d.wines : [], tastings: Array.isArray(d.tastings) ? d.tastings : [] };
+    } catch { return { wines: [], tastings: [] }; }
+  }
+  let data = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch { toast("Spazio del browser esaurito: la modifica non è stata salvata."); }
+    render();
+  }
+  window.addEventListener("storage", (e) => { if (e.key === KEY) { data = load(); render(); } });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const wineById = (id) => data.wines.find(w => w.id === id);
+  const tastingsOf = (id) => data.tastings.filter(t => t.wineId === id).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  function avgRating(id) {
+    const r = tastingsOf(id).map(t => t.rating).filter(Boolean);
+    return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
+  }
+
+  /* ---------- photos (IndexedDB) ---------- */
+  const Photos = (() => {
+    let dbp = null;
+    function open() {
+      if (!dbp) dbp = new Promise((res, rej) => {
+        const r = indexedDB.open("cantina-foto", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("foto");
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => { dbp = null; rej(r.error); };
+      });
+      return dbp;
+    }
+    async function run(mode, fn) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction("foto", mode), req = fn(t.objectStore("foto"));
+        t.oncomplete = () => res(req ? req.result : undefined);
+        t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+      });
+    }
+    return {
+      get: (k) => run("readonly", (s) => s.get(k)),
+      put: (k, blob) => run("readwrite", (s) => s.put(blob, k)),
+      del: (k) => run("readwrite", (s) => s.delete(k))
+    };
+  })();
+  const photoUrls = new Map();
+  async function photoURL(id) {
+    if (photoUrls.has(id)) return photoUrls.get(id);
+    const p = Photos.get(id).then(b => b ? URL.createObjectURL(b) : null).catch(() => null);
+    photoUrls.set(id, p);
+    return p;
+  }
+  async function dropURL(id) {
+    const p = photoUrls.get(id); photoUrls.delete(id);
+    const u = p && await p; if (u) URL.revokeObjectURL(u);
+  }
+  async function shrink(file) {
+    const src = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = src; await img.decode();
+      const max = 1400, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const out = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+      if (!out) throw new Error("encode");
+      return out;
+    } finally { URL.revokeObjectURL(src); }
+  }
+  const blobToDataURL = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+  function dataURLToBlob(u) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u || "");
+    if (!m) return null;
+    const bin = atob(m[2]), arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: m[1] });
+  }
+
+  /* ---------- DOM helpers ---------- */
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else if (k === "text") e.textContent = v;
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return e;
+  }
+  const NS = "http://www.w3.org/2000/svg";
+  function glass(type, size = 28) {
+    const col = (TYPES[type] || TYPES.rosso).color;
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 32"); s.setAttribute("width", size * 0.75); s.setAttribute("height", size);
+    s.setAttribute("class", "glass"); s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<path d="M5.2 12.5 Q5.4 19 12 19.6 Q18.6 19 18.8 12.5 Z" fill="' + col + '"/>' +
+      '<path class="bowl" d="M4.5 2.5 H19.5 Q20.5 19.5 12 20 Q3.5 19.5 4.5 2.5 Z M12 20 V28.5 M7.5 29.5 H16.5" fill="none" stroke-width="1.4" stroke-linecap="round"/>';
+    return s;
+  }
+  function wineIcon(w) {
+    if (!w || !w.photo) return glass(w ? w.type : "rosso", 30);
+    const img = h("img", { class: "thumb", alt: "" });
+    photoURL(w.id).then(u => { if (u) img.src = u; else img.replaceWith(glass(w.type, 30)); });
+    return img;
+  }
+  const stars = (n) => n ? "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n)) : "";
+  function fmtDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso + "T12:00:00");
+    return isNaN(d) ? iso : d.toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function wineTitle(w) { return w ? (w.name || "Senza nome") + (w.vintage ? " " + w.vintage : "") : "Vino eliminato"; }
+  function wineSub(w) { return [w.producer, w.region, w.grapes].filter(Boolean).join(", "); }
+  function drinkStatus(w) {
+    const from = +w.drinkFrom || 0, to = +w.drinkTo || 0;
+    if (!from && !to) return null;
+    if (from && YEAR < from) return { cls: "", text: "Da aspettare fino al " + from };
+    if (to && YEAR > to) return { cls: "late", text: "Oltre la finestra ideale (" + to + ")" };
+    if (to && YEAR === to) return { cls: "soon", text: "Da bere entro quest’anno" };
+    return { cls: "now", text: to ? "Pronto da bere, entro il " + to : "Pronto da bere" };
+  }
+
+  /* ---------- state ---------- */
+  let view = "cellar", typeFilter = null, query = "", sortBy = "recent";
+
+  /* ---------- render ---------- */
+  function render() {
+    const bottles = data.wines.reduce((a, w) => a + (+w.bottles || 0), 0);
+    const inCellar = data.wines.filter(w => (+w.bottles || 0) > 0);
+    $("bigCount").textContent = bottles;
+    const parts = [bottles === 1 ? "bottiglia" : "bottiglie"];
+    if (inCellar.length) parts.push("di " + inCellar.length + (inCellar.length === 1 ? " etichetta" : " etichette"));
+    const value = inCellar.reduce((a, w) => a + (+w.price || 0) * (+w.bottles || 0), 0);
+    if (value) parts.push("per circa " + value.toLocaleString("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }));
+    $("countRest").textContent = parts.join(" ");
+    $("n-cellar").textContent = inCellar.length || "";
+    $("n-all").textContent = data.wines.length || "";
+    $("n-tastings").textContent = data.tastings.length || "";
+    $("sort").hidden = view === "tastings";
+
+    // type chips
+    const present = new Set((view === "cellar" ? inCellar : data.wines).map(w => w.type));
+    if (typeFilter && !present.has(typeFilter)) typeFilter = null;
+    const chips = $("chips"); chips.textContent = "";
+    if (view !== "tastings" && present.size > 1) {
+      Object.keys(TYPES).filter(t => present.has(t)).forEach(t => chips.append(
+        h("button", { class: "chip", type: "button", "aria-pressed": String(typeFilter === t), onclick: () => { typeFilter = typeFilter === t ? null : t; render(); } }, glass(t, 16), TYPES[t].label)
+      ));
+    }
+
+    const list = $("list"); list.textContent = "";
+    const q = query.toLowerCase();
+    if (view === "tastings") {
+      let ts = data.tastings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.created || 0) - (a.created || 0));
+      if (q) ts = ts.filter(t => { const w = wineById(t.wineId) || {}; return [w.name, w.producer, w.region, w.grapes, t.look, t.nose, t.palate, t.food, t.occasion, t.notes].join(" ").toLowerCase().includes(q); });
+      if (!ts.length) return list.append(empty(q ? ["Nessun risultato.", "Prova a cercare un’altra parola."] : ["Nessuna degustazione.", "Quando apri una bottiglia, annota qui cosa ne pensi."]));
+      ts.forEach(t => list.append(renderTasting(t)));
+      return;
+    }
+
+    let ws = (view === "cellar" ? inCellar : data.wines).slice();
+    if (typeFilter) ws = ws.filter(w => w.type === typeFilter);
+    if (q) ws = ws.filter(w => [w.name, w.producer, w.region, w.grapes, w.vintage, w.where, w.notes].join(" ").toLowerCase().includes(q));
+    const by = {
+      recent: (a, b) => (b.added || 0) - (a.added || 0),
+      name: (a, b) => (a.name || "").localeCompare(b.name || "", "it"),
+      vintage: (a, b) => (+a.vintage || 9999) - (+b.vintage || 9999),
+      rating: (a, b) => avgRating(b.id) - avgRating(a.id),
+      drink: (a, b) => (+a.drinkTo || 9999) - (+b.drinkTo || 9999) || (+a.drinkFrom || 0) - (+b.drinkFrom || 0)
+    };
+    ws.sort(by[sortBy]);
+    if (!ws.length) {
+      let msg = view === "cellar"
+        ? (data.wines.length ? ["La cantina è vuota.", "Le bottiglie finite restano in Tutti i vini, con le loro degustazioni."] : ["La cantina è vuota.", "Aggiungi il primo vino: nome, produttore e quante bottiglie hai."])
+        : ["Ancora nessun vino.", "Aggiungi il primo vino per iniziare."];
+      if (q || typeFilter) msg = ["Nessun risultato.", "Prova un’altra ricerca o togli il filtro per tipo."];
+      return list.append(empty(msg));
+    }
+    ws.forEach(w => list.append(renderWine(w)));
+  }
+
+  function empty([title, text]) { return h("li", { class: "empty" }, h("strong", { text: title }), text); }
+
+  function renderWine(w) {
+    const st = drinkStatus(w), avg = avgRating(w.id), n = +w.bottles || 0;
+    const li = h("li", { class: "wine", tabindex: "0", role: "button", "aria-label": "Apri " + wineTitle(w),
+      onclick: () => openWine(w.id), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWine(w.id); } } },
+      wineIcon(w),
+      h("div", null,
+        h("h3", { text: wineTitle(w) }),
+        wineSub(w) ? h("div", { class: "sub", text: wineSub(w) }) : null,
+        st ? h("div", { class: "flag " + st.cls, text: st.text }) : null
+      ),
+      h("div", { class: "right" },
+        n ? h("div", { class: "btl" }, String(n), h("small", { text: n === 1 ? "bottiglia" : "bottiglie" })) : h("div", { class: "btl zero", text: "finito" }),
+        avg ? h("div", { class: "stars", title: "Voto medio", text: stars(avg) }) : null
+      )
+    );
+    return li;
+  }
+
+  function tastingFacts(t) {
+    const rows = [["Vista", t.look], ["Naso", t.nose], ["Bocca", t.palate], ["Abbinamento", t.food], ["Occasione", t.occasion], ["Note", t.notes]].filter(r => r[1]);
+    return rows.length ? h("dl", { class: "t-grid" }, rows.map(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])) : null;
+  }
+
+  function renderTasting(t) {
+    const w = wineById(t.wineId);
+    return h("li", { class: "tasting" },
+      h("div", { class: "t-head" },
+        wineIcon(w),
+        h("div", null,
+          h("h3", { text: wineTitle(w), onclick: () => w && openWine(w.id) }),
+          h("div", { class: "sub" }, fmtDate(t.date), t.rating ? h("span", { class: "stars", text: "  " + stars(t.rating) }) : null)
+        )
+      ),
+      tastingFacts(t),
+      h("div", { class: "row-actions" },
+        h("button", { class: "act", type: "button", text: "Modifica", onclick: () => tastingForm(t) }),
+        h("button", { class: "act del", type: "button", text: "Elimina", onclick: () => deleteTasting(t) })
+      )
+    );
+  }
+
+  /* ---------- dialogs ---------- */
+  const dlg = $("dlg");
+  function openDialog(...content) {
+    const body = $("dlgBody"); body.textContent = ""; body.append(...content.flat(Infinity).filter(c => c != null && c !== false));
+    if (!dlg.open) dlg.showModal();
+    const f = body.querySelector("input:not([type=checkbox]), select, textarea");
+    if (f && body.querySelector("form")) f.focus();
+  }
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  function field(label, name, opts = {}) {
+    const id = "f-" + name;
+    let input;
+    if (opts.options) {
+      input = h("select", { id, name }, opts.options.map(([v, l]) => h("option", { value: v, text: l, selected: String(opts.value ?? "") === v })));
+    } else if (opts.area) {
+      input = h("textarea", { id, name, rows: opts.rows || 2, placeholder: opts.placeholder || null });
+      input.value = opts.value || "";
+    } else {
+      input = h("input", { id, name, type: opts.type || "text", placeholder: opts.placeholder || null, min: opts.min, max: opts.max, step: opts.step, inputmode: opts.inputmode, required: opts.required });
+      input.value = opts.value ?? "";
+    }
+    return h("div", { class: "field" + (opts.full ? " full" : "") }, h("label", { for: id, text: label }), input);
+  }
+  const typeOptions = Object.entries(TYPES).map(([k, v]) => [k, v.label]);
+  const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
+  const int = (v) => { const n = parseInt(v, 10); return isFinite(n) ? n : null; };
+
+  function wineForm(w) {
+    const isNew = !w; w = w || { type: "rosso", bottles: 1 };
+    let newBlob = null, removePhoto = false, busy = false;
+    const prev = h("img", { alt: "Anteprima della foto", hidden: true });
+    const fileIn = h("input", { type: "file", accept: "image/*", hidden: true });
+    const addBtn = h("button", { class: "btn quiet", type: "button", onclick: () => fileIn.click() });
+    const rmBtn = h("button", { class: "btn danger", type: "button", text: "Togli foto" });
+    const syncPhoto = () => {
+      const has = !!newBlob || (w.photo && !removePhoto);
+      prev.hidden = !has; rmBtn.hidden = !has;
+      addBtn.textContent = has ? "Cambia foto" : "Aggiungi foto dell’etichetta";
+    };
+    if (w.photo) photoURL(w.id).then(u => { if (u && !newBlob) prev.src = u; });
+    fileIn.addEventListener("change", async () => {
+      const f = fileIn.files[0]; fileIn.value = ""; if (!f) return;
+      addBtn.disabled = true; addBtn.textContent = "Preparo la foto…";
+      try {
+        newBlob = await shrink(f); removePhoto = false;
+        if (prev.src.startsWith("blob:") && !photoUrls.has(w.id)) URL.revokeObjectURL(prev.src);
+        prev.src = URL.createObjectURL(newBlob);
+      } catch { toast("Non riesco a leggere questa immagine. Prova con una foto JPG o PNG."); }
+      addBtn.disabled = false; syncPhoto();
+    });
+    rmBtn.onclick = () => { newBlob = null; removePhoto = true; prev.removeAttribute("src"); syncPhoto(); };
+    syncPhoto();
+    const photoField = h("div", { class: "field full" }, h("label", { text: "Foto" }), h("div", { class: "photo-field" }, prev, addBtn, rmBtn, fileIn));
+    const form = h("form", { novalidate: true },
+      h("h2", { id: "dlgTitle", text: isNew ? "Aggiungi vino" : "Modifica vino" }),
+      h("div", { class: "grid", style: "margin-top:14px" },
+        photoField,
+        field("Nome del vino", "name", { value: w.name, required: true, full: true, placeholder: "es. Amarone della Valpolicella" }),
+        field("Produttore", "producer", { value: w.producer }),
+        field("Annata", "vintage", { value: w.vintage, type: "number", inputmode: "numeric", min: 1900, max: YEAR + 1, placeholder: String(YEAR - 3) }),
+        field("Tipo", "type", { value: w.type, options: typeOptions }),
+        field("Bottiglie in cantina", "bottles", { value: w.bottles ?? 0, type: "number", inputmode: "numeric", min: 0 }),
+        field("Zona o denominazione", "region", { value: w.region, placeholder: "es. Valpolicella DOCG" }),
+        field("Vitigni", "grapes", { value: w.grapes, placeholder: "es. Corvina, Rondinella" }),
+        field("Prezzo a bottiglia (€)", "price", { value: w.price, type: "text", inputmode: "decimal" }),
+        field("Dove si trova", "where", { value: w.where, placeholder: "es. scaffale B, riga 2" }),
+        field("Da bere dal", "drinkFrom", { value: w.drinkFrom, type: "number", inputmode: "numeric", placeholder: String(YEAR) }),
+        field("Da bere entro il", "drinkTo", { value: w.drinkTo, type: "number", inputmode: "numeric", placeholder: String(YEAR + 5) }),
+        field("Note", "notes", { value: w.notes, area: true, full: true, placeholder: "Dove l’hai comprato, chi te l’ha consigliato…" })
+      ),
+      h("div", { class: "dlg-foot" },
+        h("button", { class: "btn quiet", type: "button", text: "Annulla", onclick: () => isNew ? dlg.close() : openWine(w.id) }),
+        h("button", { class: "btn", type: "submit", text: isNew ? "Aggiungi vino" : "Salva modifiche" })
+      )
+    );
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const f = form.elements;
+      const name = f.name.value.trim();
+      if (!name) { f.name.focus(); toast("Scrivi almeno il nome del vino."); return; }
+      const rec = {
+        ...w, id: w.id || uid(), name,
+        producer: f.producer.value.trim(), vintage: int(f.vintage.value), type: f.type.value,
+        bottles: Math.max(0, int(f.bottles.value) || 0), region: f.region.value.trim(), grapes: f.grapes.value.trim(),
+        price: num(f.price.value), where: f.where.value.trim(),
+        drinkFrom: int(f.drinkFrom.value), drinkTo: int(f.drinkTo.value), notes: f.notes.value.trim(),
+        added: w.added || Date.now()
+      };
+      if (newBlob || removePhoto) {
+        busy = true;
+        try {
+          if (newBlob) { await Photos.put(rec.id, newBlob); rec.photo = true; }
+          else { await Photos.del(rec.id); rec.photo = false; }
+          await dropURL(rec.id);
+        } catch { toast("La foto non è stata salvata: lo spazio del browser potrebbe essere pieno."); }
+        busy = false;
+      }
+      if (isNew) data.wines.push(rec); else data.wines = data.wines.map(x => x.id === rec.id ? rec : x);
+      save();
+      if (isNew) { dlg.close(); toast("Vino aggiunto"); } else openWine(rec.id);
+    });
+    openDialog(form);
+  }
+
+  function openWine(id) {
+    const w = wineById(id); if (!w) return;
+    const n = +w.bottles || 0, st = drinkStatus(w);
+    const facts = [["Produttore", w.producer], ["Tipo", (TYPES[w.type] || {}).label], ["Zona", w.region], ["Vitigni", w.grapes],
+      ["Dove si trova", w.where], ["Prezzo", w.price ? w.price.toLocaleString("it-IT", { style: "currency", currency: "EUR" }) : ""],
+      ["Finestra", [w.drinkFrom, w.drinkTo].some(Boolean) ? (w.drinkFrom || "…") + " – " + (w.drinkTo || "…") : ""]].filter(r => r[1]);
+    const ts = tastingsOf(id);
+    const setBottles = (v) => { w.bottles = Math.max(0, v); save(); openWine(id); };
+    openDialog(
+      h("div", { class: "dlg-head" }, glass(w.type, 44),
+        h("div", null, h("h2", { id: "dlgTitle", text: wineTitle(w) }), st ? h("div", { class: "flag " + st.cls, text: st.text }) : null)),
+      w.photo ? (() => {
+        const img = h("img", { class: "hero", alt: "Etichetta di " + wineTitle(w), onclick: () => img.classList.toggle("big") });
+        photoURL(w.id).then(u => { if (u) img.src = u; else img.remove(); });
+        return img;
+      })() : null,
+      h("div", { class: "stepper" },
+        h("button", { type: "button", "aria-label": "Una bottiglia in meno", disabled: n === 0, onclick: () => setBottles(n - 1), text: "−" }),
+        h("div", { class: "btl", text: String(n) }),
+        h("button", { type: "button", "aria-label": "Una bottiglia in più", onclick: () => setBottles(n + 1), text: "+" }),
+        h("span", { class: "sub", text: n === 1 ? "bottiglia in cantina" : "bottiglie in cantina" })
+      ),
+      facts.length ? h("dl", { class: "facts" }, facts.map(([k, v]) => [h("dt", { text: k }), h("dd", { text: String(v) })])) : null,
+      w.notes ? h("p", { class: "note", text: w.notes }) : null,
+      h("div", { class: "section-title" }, ts.length ? "Degustazioni" : "Nessuna degustazione", ts.length && avgRating(id) ? h("span", { class: "stars", text: "  " + stars(avgRating(id)) }) : null),
+      ts.map(t => h("div", { class: "mini" },
+        h("div", { class: "sub" }, fmtDate(t.date), t.rating ? h("span", { class: "stars", text: "  " + stars(t.rating) }) : null),
+        tastingFacts(t),
+        h("div", { class: "row-actions" }, h("button", { class: "act", type: "button", text: "Modifica", onclick: () => tastingForm(t) }))
+      )),
+      h("div", { class: "dlg-foot" },
+        h("button", { class: "btn danger", type: "button", text: "Elimina", onclick: () => deleteWine(w) }),
+        h("span", { class: "spacer" }),
+        h("button", { class: "btn quiet", type: "button", text: "Modifica", onclick: () => wineForm(w) }),
+        h("button", { class: "btn", type: "button", text: "Nuova degustazione", onclick: () => tastingForm(null, id) })
+      )
+    );
+  }
+
+  function tastingForm(t, presetWine) {
+    const isNew = !t;
+    t = t || { date: new Date().toISOString().slice(0, 10), wineId: presetWine || "", rating: 0 };
+    let rating = t.rating || 0;
+    const wines = data.wines.slice().sort((a, b) => (+b.bottles > 0) - (+a.bottles > 0) || (a.name || "").localeCompare(b.name || "", "it"));
+    const options = [["", "Scegli un vino…"], ...wines.map(w => [w.id, wineTitle(w) + (w.producer ? ", " + w.producer : "")]), ["__new", "Un vino che non è in cantina…"]];
+    const startNew = !wines.length && isNew;
+    const sel = field("Vino", "wineId", { value: startNew ? "__new" : t.wineId, options, full: true });
+    const nw = h("div", { class: "grid full newwine", hidden: !startNew },
+      field("Nome del vino", "nwName", { full: true }), field("Produttore", "nwProducer"),
+      field("Annata", "nwVintage", { type: "number", inputmode: "numeric" }), field("Tipo", "nwType", { value: "rosso", options: typeOptions })
+    );
+    const opened = h("label", { class: "check full" }, h("input", { type: "checkbox", name: "opened" }), "Togli una bottiglia dalla cantina");
+    const rate = h("div", { class: "rate", role: "group", "aria-label": "Voto" });
+    const drawRate = () => { rate.textContent = ""; for (let i = 1; i <= 5; i++) rate.append(h("button", { type: "button", class: i <= rating ? "on" : "", "aria-label": i + (i === 1 ? " stella" : " stelle"), "aria-pressed": String(i === rating), text: "★", onclick: () => { rating = rating === i ? 0 : i; drawRate(); } })); };
+    drawRate();
+    const form = h("form", { novalidate: true },
+      h("h2", { id: "dlgTitle", text: isNew ? "Nuova degustazione" : "Modifica degustazione" }),
+      h("div", { class: "grid", style: "margin-top:14px" },
+        sel, nw,
+        field("Data", "date", { type: "date", value: t.date }),
+        h("div", { class: "field" }, h("label", { text: "Voto" }), rate),
+        isNew ? opened : null,
+        field("Vista", "look", { value: t.look, area: true, rows: 1, full: true, placeholder: "Colore, limpidezza, riflessi" }),
+        field("Naso", "nose", { value: t.nose, area: true, rows: 2, full: true, placeholder: "Profumi: frutta, fiori, spezie…" }),
+        field("Bocca", "palate", { value: t.palate, area: true, rows: 2, full: true, placeholder: "Corpo, acidità, tannini, persistenza" }),
+        field("Abbinamento", "food", { value: t.food, placeholder: "Con cosa l’hai bevuto" }),
+        field("Occasione", "occasion", { value: t.occasion, placeholder: "Dove, con chi" }),
+        field("Note", "notes", { value: t.notes, area: true, full: true, placeholder: "Impressioni generali, lo ricompreresti?" })
+      ),
+      h("div", { class: "dlg-foot" },
+        h("button", { class: "btn quiet", type: "button", text: "Annulla", onclick: () => presetWine ? openWine(presetWine) : dlg.close() }),
+        h("button", { class: "btn", type: "submit", text: isNew ? "Salva degustazione" : "Salva modifiche" })
+      )
+    );
+    const selEl = sel.querySelector("select"), openedEl = opened.querySelector("input");
+    const syncOpened = () => { const w = wineById(selEl.value); openedEl.checked = !!(w && +w.bottles > 0); opened.hidden = !(w && +w.bottles > 0); };
+    selEl.addEventListener("change", () => { nw.hidden = selEl.value !== "__new"; syncOpened(); });
+    syncOpened();
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = form.elements;
+      let wineId = selEl.value;
+      if (!wineId) { selEl.focus(); toast("Scegli il vino che hai assaggiato."); return; }
+      if (wineId === "__new") {
+        const name = f.nwName.value.trim();
+        if (!name) { f.nwName.focus(); toast("Scrivi il nome del vino."); return; }
+        const w = { id: uid(), name, producer: f.nwProducer.value.trim(), vintage: int(f.nwVintage.value), type: f.nwType.value, bottles: 0, added: Date.now() };
+        data.wines.push(w); wineId = w.id;
+      } else if (isNew && openedEl.checked) {
+        const w = wineById(wineId); if (w) w.bottles = Math.max(0, (+w.bottles || 0) - 1);
+      }
+      const rec = { ...t, id: t.id || uid(), wineId, date: f.date.value, rating,
+        look: f.look.value.trim(), nose: f.nose.value.trim(), palate: f.palate.value.trim(),
+        food: f.food.value.trim(), occasion: f.occasion.value.trim(), notes: f.notes.value.trim(), created: t.created || Date.now() };
+      if (isNew) data.tastings.push(rec); else data.tastings = data.tastings.map(x => x.id === rec.id ? rec : x);
+      save();
+      if (presetWine) openWine(wineId); else dlg.close();
+      toast(isNew ? "Degustazione salvata" : "Modifiche salvate");
+    });
+    openDialog(form);
+  }
+
+  function deleteWine(w) {
+    const snapW = data.wines.slice(), snapT = data.tastings.slice();
+    const n = tastingsOf(w.id).length;
+    data.wines = data.wines.filter(x => x.id !== w.id);
+    data.tastings = data.tastings.filter(t => t.wineId !== w.id);
+    save(); dlg.close();
+    const later = w.photo ? setTimeout(() => { Photos.del(w.id).catch(() => {}); dropURL(w.id); }, 7000) : null;
+    toast(n ? "Vino eliminato con " + (n === 1 ? "la sua degustazione" : "le sue " + n + " degustazioni") : "Vino eliminato",
+      () => { clearTimeout(later); data.wines = snapW; data.tastings = snapT; save(); });
+  }
+  function deleteTasting(t) {
+    const snap = data.tastings.slice();
+    data.tastings = data.tastings.filter(x => x.id !== t.id); save();
+    toast("Degustazione eliminata", () => { data.tastings = snap; save(); });
+  }
+
+  /* ---------- toast ---------- */
+  let toastTimer, undoFn;
+  function toast(msg, undo) {
+    $("toastMsg").textContent = msg; undoFn = undo || null; $("toastUndo").hidden = !undo;
+    $("toast").classList.add("show"); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").classList.remove("show"); undoFn = null; }, 5500);
+  }
+  $("toastUndo").onclick = () => { if (undoFn) undoFn(); undoFn = null; $("toast").classList.remove("show"); };
+
+  /* ---------- controls ---------- */
+  $("addWine").onclick = () => wineForm(null);
+  $("addTasting").onclick = () => tastingForm(null);
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    view = b.dataset.v;
+    document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  });
+  let qt; $("search").addEventListener("input", (e) => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); render(); }, 120); });
+  $("sort").addEventListener("change", (e) => { sortBy = e.target.value; render(); });
+
+  /* ---------- backup ---------- */
+  let dl = null;
+  if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then(d => { dl = d; }).catch(() => {});
+  $("exportBtn").onclick = async () => {
+    const btn = $("exportBtn"); btn.disabled = true; btn.textContent = "Preparo il backup…";
+    try {
+      const photos = {};
+      for (const w of data.wines.filter(w => w.photo)) {
+        const b = await Photos.get(w.id).catch(() => null);
+        if (b) photos[w.id] = await blobToDataURL(b);
+      }
+      const json = JSON.stringify({ app: "cantina", version: 2, exported: new Date().toISOString(), ...data, photos });
+      const filename = "cantina-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      if (dl) {
+        await dl.save({ filename, data: new Blob([json], { type: "application/json" }) }).catch(() => {});
+      } else {
+        const a = h("a", { href: URL.createObjectURL(new Blob([json], { type: "application/json" })), download: filename });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+    } catch { toast("Non sono riuscito a preparare il backup."); }
+    btn.disabled = false; btn.textContent = "Esporta backup";
+  };
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    try {
+      const d = JSON.parse(await file.text());
+      if (!Array.isArray(d.wines)) throw 0;
+      const wIds = new Set(data.wines.map(w => w.id)), tIds = new Set(data.tastings.map(t => t.id));
+      const clean = (o) => { const r = {}; for (const k in o) { const v = o[k]; if (v == null || ["string", "number", "boolean"].includes(typeof v)) r[k] = typeof v === "string" ? v.slice(0, 5000) : v; } return r; };
+      const nw = d.wines.filter(w => w && typeof w.id === "string" && !wIds.has(w.id)).map(clean).map(w => ({ ...w, type: TYPES[w.type] ? w.type : "rosso" }));
+      const nt = (Array.isArray(d.tastings) ? d.tastings : []).filter(t => t && typeof t.id === "string" && !tIds.has(t.id)).map(clean);
+      const ph = d.photos && typeof d.photos === "object" ? d.photos : {};
+      for (const w of nw) {
+        const b = w.photo ? dataURLToBlob(ph[w.id]) : null;
+        if (b) { try { await Photos.put(w.id, b); } catch { w.photo = false; } } else w.photo = false;
+      }
+      data.wines.push(...nw); data.tastings.push(...nt); save();
+      toast(nw.length || nt.length ? "Importati " + nw.length + " vini e " + nt.length + " degustazioni" : "Niente di nuovo nel backup");
+    } catch { toast("Questo file non è un backup di Cantina."); }
+  };
+
+  /* ---------- offline ---------- */
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
